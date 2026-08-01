@@ -1475,6 +1475,7 @@ public final class TerminalView extends SurfaceView implements SurfaceHolder.Cal
 
         if (mGlThread != null) {
             mGlThread.stopSoon();
+            try { mGlThread.join(); } catch (InterruptedException e) { /* ignore */ }
             mGlThread = null;
         }
 
@@ -1605,7 +1606,14 @@ public final class TerminalView extends SurfaceView implements SurfaceHolder.Cal
 
                 TerminalEmulator em = mEmulator;
                 if (em != null) {
-                    mHolder.setFixedSize(getWidth(), getHeight());
+                    // 将尺寸修改操作交由主线程执行，防止跨线程调用 View 导致崩溃
+                    post(() -> {
+                        SurfaceHolder holder = getHolder();
+                        if (holder != null) {
+                            holder.setFixedSize(getWidth(), getHeight());
+                        }
+                    });
+
                     mGlRenderer.resize(getWidth(), getHeight(), em.mColumns, em.mRows);
                     int[] sel = mDefaultSelectors.clone();
                     if (mTextSelectionCursorController != null) mTextSelectionCursorController.getSelectors(sel);
