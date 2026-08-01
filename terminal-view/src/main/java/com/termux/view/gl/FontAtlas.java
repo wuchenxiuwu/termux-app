@@ -38,10 +38,10 @@ public final class FontAtlas {
     private final int mCellHeight;  // pixels (line spacing)
     private final int mAscent;      // pixels, positive distance from cell top to baseline
     private final int mTexSize;     // texture is mTexSize x mTexSize (power of two)
-    private final int mGridCols;
+    private int mGridCols;
     private final int mGridRows;
     private final int mTotalCells;
-    private final int mDynamicStart;
+    private int mDynamicStart;
     private int mDynamicCursor;
     private final Bitmap mBitmap;
     private final Paint mPaint;
