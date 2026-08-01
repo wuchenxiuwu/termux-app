@@ -38,10 +38,10 @@ public final class FontAtlas {
     private final int mCellHeight;  // pixels (line spacing)
     private final int mAscent;      // pixels, positive distance from cell top to baseline
     private final int mTexSize;     // texture is mTexSize x mTexSize (power of two)
-    private int mGridCols;
+    private int mGridCols;          // final 已移除，允许自减
     private final int mGridRows;
     private final int mTotalCells;
-    private int mDynamicStart;
+    private int mDynamicStart;      // final 已移除，允许自增
     private int mDynamicCursor;
     private final Bitmap mBitmap;
     private final Paint mPaint;
@@ -102,11 +102,36 @@ public final class FontAtlas {
         final int existing = mCellOf.get(codePoint, -1);
         if (existing >= 0) return existing;
 
-        int cells = (WcWidth.width(codePoint) == 2) ? 2 : 1;
-        if (mDynamicCursor + cells >= mTotalCells) mDynamicCursor = mDynamicStart;
+        // 1. 动态获取字符实际占用宽度（不再硬编码为2）
+        int cells = WcWidth.width(codePoint);
+        // 2. 致命防御：如果字符宽度为0，直接跳过不渲染，防止图集被破坏
+        if (cells <= 0) return -1;
 
+        // 3. 核心对齐修复：宽字符（占2格）必须严格从偶数列开始存放
         int slot = mDynamicCursor;
-        mDynamicCursor += cells;
+        if (cells == 2 && (slot % mGridCols) % 2 == 1) {
+            slot++;
+            if (slot >= mTotalCells) {
+                mDynamicCursor = mDynamicStart;
+                slot = mDynamicCursor;
+            }
+        }
+
+        // 检查剩余空间
+        if (slot + cells > mTotalCells) {
+            // 空间不足，回卷到动态起始区
+            mDynamicCursor = mDynamicStart;
+            slot = mDynamicCursor;
+            if (cells == 2 && (slot % mGridCols) % 2 == 1) {
+                slot++;
+                if (slot >= mTotalCells) slot = mDynamicStart;
+            }
+        }
+
+        // 4. 更新光标，并对齐偶数列防止溢出
+        mDynamicCursor = slot + cells;
+        if (mDynamicCursor >= mTotalCells) mDynamicCursor = mDynamicStart;
+
         bakeInto(codePoint, slot);
         return slot;
     }
