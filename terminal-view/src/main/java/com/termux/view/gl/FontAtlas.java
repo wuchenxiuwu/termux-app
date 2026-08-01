@@ -101,11 +101,12 @@ public final class FontAtlas {
     public int ensureGlyph(int codePoint) {
         final int existing = mCellOf.get(codePoint, -1);
         if (existing >= 0) return existing;
-        if (mDynamicCursor + 1 >= mTotalCells) return -1; // atlas full; caller falls back
+
+        int cells = (WcWidth.width(codePoint) == 2) ? 2 : 1;
+        if (mDynamicCursor + cells >= mTotalCells) mDynamicCursor = mDynamicStart;
 
         int slot = mDynamicCursor;
-        mDynamicCursor += 2;                              // dynamic cells are 2 cells wide
-        if (mDynamicCursor >= mTotalCells) mDynamicCursor = mDynamicStart;
+        mDynamicCursor += cells;
         bakeInto(codePoint, slot);
         return slot;
     }
