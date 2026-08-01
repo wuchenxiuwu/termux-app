@@ -333,27 +333,6 @@ public class TextSelectionHandleView extends View {
         return true;
     }
 
-    @Override
-    public void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-        setMeasuredDimension(mHandleDrawable.getIntrinsicWidth(),
-            mHandleDrawable.getIntrinsicHeight());
-    }
-
-    public int getHandleHeight() {
-        return mHandleHeight;
-    }
-
-    public int getHandleWidth() {
-        return mHandleWidth;
-    }
-
-    public boolean isShowing() {
-        if (mHandle != null)
-            return mHandle.isShowing();
-        else
-            return false;
-    }
-
     public boolean isParentNull() {
         return this.getParent() == null;
     }
@@ -361,5 +340,4 @@ public class TextSelectionHandleView extends View {
     public boolean isDragging() {
         return mIsDragging;
     }
-
 }
