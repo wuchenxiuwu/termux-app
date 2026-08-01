@@ -28,6 +28,9 @@ jobs:
         run: |
           exit_on_error() { echo "$1"; exit 1; }
 
+        
+          chmod +x ./gradlew
+
           echo "Setting vars"
 
           if [ "$GITHUB_EVENT_NAME" == "pull_request" ]; then
