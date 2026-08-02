@@ -106,33 +106,4 @@ public interface TerminalViewClient {
 
     /** Called when emulator is set on the TerminalView. */
     default void onEmulatorSet() { }
-
-    /* Logging helpers - default no-op implementations so implementers only override what they need. */
-    default void logError(@NonNull String tag, @NonNull String message) { }
-    default void logWarn(@NonNull String tag, @NonNull String message) { }
-    default void logInfo(@NonNull String tag, @NonNull String message) { }
-    default void logDebug(@NonNull String tag, @NonNull String message) { }
-    default void logVerbose(@NonNull String tag, @NonNull String message) { }
-
-    /**
-     * Legacy method accepting Exception. Default is a no-op. New code may prefer the Throwable
-     * overload below.
-     */
-    default void logStackTraceWithMessage(@NonNull String tag, @NonNull String message, @Nullable Exception e) { }
-
-    /** Legacy method accepting Exception. */
-    default void logStackTrace(@NonNull String tag, @Nullable Exception e) { }
-
-    /**
-     * Overloads accepting Throwable to allow callers to pass Errors as well as Exceptions.
-     * By default they delegate to the Exception-based methods when appropriate.
-     */
-    default void logStackTraceWithMessage(@NonNull String tag, @NonNull String message, @Nullable Throwable t) {
-        if (t instanceof Exception) logStackTraceWithMessage(tag, message, (Exception) t);
-        // otherwise: default no-op; implementations can override this overload directly
-    }
-
-    default void logStackTrace(@NonNull String tag, @Nullable Throwable t) {
-        if (t instanceof Exception) logStackTrace(tag, (Exception) t);
-    }
 }
