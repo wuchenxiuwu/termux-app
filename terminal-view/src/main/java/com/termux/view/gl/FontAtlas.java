@@ -38,10 +38,10 @@ public final class FontAtlas {
     private final int mCellHeight;  // pixels (line spacing)
     private final int mAscent;      // pixels, positive distance from cell top to baseline
     private final int mTexSize;     // texture is mTexSize x mTexSize (power of two)
-    private int mGridCols;          // final 已移除，允许自减
+    private int mGridCols;
     private final int mGridRows;
     private final int mTotalCells;
-    private int mDynamicStart;      // final 已移除，允许自增
+    private int mDynamicStart;
     private int mDynamicCursor;
     private final Bitmap mBitmap;
     private final Paint mPaint;
@@ -54,7 +54,8 @@ public final class FontAtlas {
                      int lineSpacing, int ascent, int[] baseCodePoints, int maxTextureSize) {
         mCellWidth = Math.max(1, (int) Math.ceil(fontWidth));
         mCellHeight = Math.max(1, lineSpacing);
-        mAscent = Math.max(1, ascent);
+        // ★★★ 核心修复：ascent 是负数，取绝对值才能得到正偏移量 ★★★
+        mAscent = Math.max(1, Math.abs(ascent));
 
         mTexSize = largestPow2AtMost(maxTextureSize);
         mGridCols = mTexSize / mCellWidth;
@@ -102,12 +103,9 @@ public final class FontAtlas {
         final int existing = mCellOf.get(codePoint, -1);
         if (existing >= 0) return existing;
 
-        // 1. 动态获取字符实际占用宽度（不再硬编码为2）
         int cells = WcWidth.width(codePoint);
-        // 2. 致命防御：如果字符宽度为0，直接跳过不渲染，防止图集被破坏
         if (cells <= 0) return -1;
 
-        // 3. 核心对齐修复：宽字符（占2格）必须严格从偶数列开始存放
         int slot = mDynamicCursor;
         if (cells == 2 && (slot % mGridCols) % 2 == 1) {
             slot++;
@@ -117,9 +115,7 @@ public final class FontAtlas {
             }
         }
 
-        // 检查剩余空间
         if (slot + cells > mTotalCells) {
-            // 空间不足，回卷到动态起始区
             mDynamicCursor = mDynamicStart;
             slot = mDynamicCursor;
             if (cells == 2 && (slot % mGridCols) % 2 == 1) {
@@ -128,7 +124,6 @@ public final class FontAtlas {
             }
         }
 
-        // 4. 更新光标，并对齐偶数列防止溢出
         mDynamicCursor = slot + cells;
         if (mDynamicCursor >= mTotalCells) mDynamicCursor = mDynamicStart;
 
@@ -137,8 +132,6 @@ public final class FontAtlas {
     }
 
     private void bakeInto(int codePoint, int slot) {
-        // Evict the previous occupant of this slot so its glyph can never leak
-        // through after reuse.
         final int prev = mSlotToCp.get(slot, -1);
         if (prev != -1 && prev != codePoint) {
             mCellOf.delete(prev);
