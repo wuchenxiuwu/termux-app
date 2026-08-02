@@ -356,7 +356,6 @@ public final class TerminalView extends SurfaceView implements SurfaceHolder.Cal
 
             @Override
             public boolean finishComposingText() {
-                if (TERMINAL_VIEW_KEY_LOGGING_ENABLED) mClient.logInfo(LOG_TAG, "IME: finishComposingText()");
                 super.finishComposingText();
 
                 sendTextToTerminal(getEditable());
@@ -366,9 +365,6 @@ public final class TerminalView extends SurfaceView implements SurfaceHolder.Cal
 
             @Override
             public boolean commitText(CharSequence text, int newCursorPosition) {
-                if (TERMINAL_VIEW_KEY_LOGGING_ENABLED) {
-                    mClient.logInfo(LOG_TAG, "IME: commitText(\"" + text + "\", " + newCursorPosition + ")");
-                }
                 super.commitText(text, newCursorPosition);
 
                 if (mEmulator == null) return true;
@@ -381,9 +377,6 @@ public final class TerminalView extends SurfaceView implements SurfaceHolder.Cal
 
             @Override
             public boolean deleteSurroundingText(int leftLength, int rightLength) {
-                if (TERMINAL_VIEW_KEY_LOGGING_ENABLED) {
-                    mClient.logInfo(LOG_TAG, "IME: deleteSurroundingText(" + leftLength + ", " + rightLength + ")");
-                }
                 // The stock Samsung keyboard with 'Auto check spelling' enabled sends leftLength > 1.
                 KeyEvent deleteKey = new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DEL);
                 for (int i = 0; i < leftLength; i++) sendKeyEvent(deleteKey);
@@ -660,8 +653,6 @@ public final class TerminalView extends SurfaceView implements SurfaceHolder.Cal
 
     @Override
     public boolean onKeyPreIme(int keyCode, KeyEvent event) {
-        if (TERMINAL_VIEW_KEY_LOGGING_ENABLED)
-            mClient.logInfo(LOG_TAG, "onKeyPreIme(keyCode=" + keyCode + ", event=" + event + ")");
         if (keyCode == KeyEvent.KEYCODE_BACK) {
             cancelRequestAutoFill();
             if (isSelectingText()) {
@@ -783,8 +774,6 @@ public final class TerminalView extends SurfaceView implements SurfaceHolder.Cal
      */
     @Override
     public boolean onKeyDown(int keyCode, KeyEvent event) {
-        if (TERMINAL_VIEW_KEY_LOGGING_ENABLED)
-            mClient.logInfo(LOG_TAG, "onKeyDown(keyCode=" + keyCode + ", isSystem()=" + event.isSystem() + ", event=" + event + ")");
         if (mEmulator == null) return true;
         if (isSelectingText()) {
             stopTextSelectionMode();
@@ -815,7 +804,6 @@ public final class TerminalView extends SurfaceView implements SurfaceHolder.Cal
         if (event.isNumLockOn()) keyMod |= KeyHandler.KEYMOD_NUM_LOCK;
         // https://github.com/termux/termux-app/issues/731
         if (!event.isFunctionPressed() && handleKeyCode(keyCode, keyMod)) {
-            if (TERMINAL_VIEW_KEY_LOGGING_ENABLED) mClient.logInfo(LOG_TAG, "handleKeyCode() took key event");
             return true;
         }
 
@@ -833,8 +821,6 @@ public final class TerminalView extends SurfaceView implements SurfaceHolder.Cal
         if (mClient.readFnKey()) effectiveMetaState |= KeyEvent.META_FUNCTION_ON;
 
         int result = event.getUnicodeChar(effectiveMetaState);
-        if (TERMINAL_VIEW_KEY_LOGGING_ENABLED)
-            mClient.logInfo(LOG_TAG, "KeyEvent#getUnicodeChar(" + effectiveMetaState + ") returned: " + result);
         if (result == 0) {
             return false;
         }
@@ -860,11 +846,6 @@ public final class TerminalView extends SurfaceView implements SurfaceHolder.Cal
     }
 
     public void inputCodePoint(int eventSource, int codePoint, boolean controlDownFromEvent, boolean leftAltDownFromEvent) {
-        if (TERMINAL_VIEW_KEY_LOGGING_ENABLED) {
-            mClient.logInfo(LOG_TAG, "inputCodePoint(eventSource=" + eventSource + ", codePoint=" + codePoint + ", controlDownFromEvent=" + controlDownFromEvent + ", leftAltDownFromEvent="
-                + leftAltDownFromEvent + ")");
-        }
-
         if (mTermSession == null) return;
 
         // Ensure cursor is shown when a key is pressed down like long hold on (arrow) keys
@@ -969,9 +950,6 @@ public final class TerminalView extends SurfaceView implements SurfaceHolder.Cal
      */
     @Override
     public boolean onKeyUp(int keyCode, KeyEvent event) {
-        if (TERMINAL_VIEW_KEY_LOGGING_ENABLED)
-            mClient.logInfo(LOG_TAG, "onKeyUp(keyCode=" + keyCode + ", event=" + event + ")");
-
         // Do not return for KEYCODE_BACK and send it to the client since user may be trying
         // to exit the activity.
         if (mEmulator == null && keyCode != KeyEvent.KEYCODE_BACK) return true;
@@ -1143,7 +1121,6 @@ public final class TerminalView extends SurfaceView implements SurfaceHolder.Cal
             if (context == null) return null;
             return context.getSystemService(AutofillManager.class);
         } catch (Exception e) {
-            mClient.logStackTraceWithMessage(LOG_TAG, "Failed to get AutofillManager service", e);
             return null;
         }
     }
@@ -1155,7 +1132,6 @@ public final class TerminalView extends SurfaceView implements SurfaceHolder.Cal
             AutofillManager autofillManager = getAutoFillManagerService();
             return autofillManager != null && autofillManager.isEnabled();
         } catch (Exception e) {
-            mClient.logStackTraceWithMessage(LOG_TAG, "Failed to check if Autofill is enabled", e);
             return false;
         }
     }
@@ -1189,7 +1165,7 @@ public final class TerminalView extends SurfaceView implements SurfaceHolder.Cal
                 autofillManager.requestAutofill(this);
             }
         } catch (Exception e) {
-            mClient.logStackTraceWithMessage(LOG_TAG, "Failed to request Autofill", e);
+            // silently fail if autofill fails
         }
     }
 
@@ -1204,7 +1180,7 @@ public final class TerminalView extends SurfaceView implements SurfaceHolder.Cal
                 autofillManager.cancel();
             }
         } catch (Exception e) {
-            mClient.logStackTraceWithMessage(LOG_TAG, "Failed to cancel Autofill request", e);
+            // silently fail if cancel fails
         }
     }
 
@@ -1227,17 +1203,14 @@ public final class TerminalView extends SurfaceView implements SurfaceHolder.Cal
 
         // If cursor blinking rate is not valid
         if (blinkRate != 0 && (blinkRate < TERMINAL_CURSOR_BLINK_RATE_MIN || blinkRate > TERMINAL_CURSOR_BLINK_RATE_MAX)) {
-            mClient.logError(LOG_TAG, "The cursor blink rate must be in between " + TERMINAL_CURSOR_BLINK_RATE_MIN + "-" + TERMINAL_CURSOR_BLINK_RATE_MAX + ": " + blinkRate);
             mTerminalCursorBlinkerRate = 0;
             result = false;
         } else {
-            mClient.logVerbose(LOG_TAG, "Setting cursor blinker rate to " + blinkRate);
             mTerminalCursorBlinkerRate = blinkRate;
             result = true;
         }
 
         if (mTerminalCursorBlinkerRate == 0) {
-            mClient.logVerbose(LOG_TAG, "Cursor blinker disabled");
             stopTerminalCursorBlinker();
         }
 
@@ -1307,14 +1280,10 @@ public final class TerminalView extends SurfaceView implements SurfaceHolder.Cal
                 return;
             // If cursor blinder is to be started only if cursor is enabled
             else if (startOnlyIfCursorEnabled && ! mEmulator.isCursorEnabled()) {
-                if (TERMINAL_VIEW_KEY_LOGGING_ENABLED)
-                    mClient.logVerbose(LOG_TAG, "Ignoring call to start cursor blinker since cursor is not enabled");
                 return;
             }
 
             // Start cursor blinker runnable
-            if (TERMINAL_VIEW_KEY_LOGGING_ENABLED)
-                mClient.logVerbose(LOG_TAG, "Starting cursor blinker with the blink rate " + mTerminalCursorBlinkerRate);
             if (mTerminalCursorBlinkerHandler == null)
                 mTerminalCursorBlinkerHandler = new Handler(Looper.getMainLooper());
             mTerminalCursorBlinkerRunnable = new TerminalCursorBlinkerRunnable(mEmulator, mTerminalCursorBlinkerRate);
@@ -1328,8 +1297,6 @@ public final class TerminalView extends SurfaceView implements SurfaceHolder.Cal
      */
     private void stopTerminalCursorBlinker() {
         if (mTerminalCursorBlinkerHandler != null && mTerminalCursorBlinkerRunnable != null) {
-            if (TERMINAL_VIEW_KEY_LOGGING_ENABLED)
-                mClient.logVerbose(LOG_TAG, "Stopping cursor blinker");
             mTerminalCursorBlinkerHandler.removeCallbacks(mTerminalCursorBlinkerRunnable);
         }
     }
@@ -1359,7 +1326,6 @@ public final class TerminalView extends SurfaceView implements SurfaceHolder.Cal
                     // redrawn (or hidden) by GlslTerminalRenderer according to
                     // TerminalEmulator.shouldCursorBeVisible().
                     mCursorVisible = !mCursorVisible;
-                    //mClient.logVerbose(LOG_TAG, "Toggling cursor blink state to " + mCursorVisible);
                     mEmulator.setCursorBlinkState(mCursorVisible);
                     invalidate();
                 }
@@ -1597,17 +1563,20 @@ public final class TerminalView extends SurfaceView implements SurfaceHolder.Cal
                 }
                 if (!mRunning) break;
 
+                // ★★★ 精确修复：如果图集正在重建，单独占用一帧，避免纹理撕裂 ★★★
                 if (mGlAtlasDirty && mRenderer != null) {
                     int a = mRenderer.mFontLineSpacingAndAscent - mRenderer.mFontLineSpacing;
                     mGlRenderer.rebuildAtlas(mRenderer.mTypeface, mRenderer.mTextSize, mRenderer.mFontWidth,
                         mRenderer.mFontLineSpacing, a);
                     mGlAtlasDirty = false;
+                    // 强制唤醒下一帧，跳过当前渲染
                     requestRender();
-                    continue;
+                    continue; // 直接跳过本轮渲染，给 GPU 驱动留出缓冲期
                 }
 
                 TerminalEmulator em = mEmulator;
                 if (em != null) {
+                    // 将尺寸修改操作交由主线程执行，防止跨线程调用 View 导致崩溃
                     post(() -> {
                         SurfaceHolder holder = getHolder();
                         if (holder != null) {
