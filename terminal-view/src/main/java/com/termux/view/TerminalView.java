@@ -1602,11 +1602,12 @@ public final class TerminalView extends SurfaceView implements SurfaceHolder.Cal
                     mGlRenderer.rebuildAtlas(mRenderer.mTypeface, mRenderer.mTextSize, mRenderer.mFontWidth,
                         mRenderer.mFontLineSpacing, a);
                     mGlAtlasDirty = false;
+                    requestRender();
+                    continue;
                 }
 
                 TerminalEmulator em = mEmulator;
                 if (em != null) {
-                    // 将尺寸修改操作交由主线程执行，防止跨线程调用 View 导致崩溃
                     post(() -> {
                         SurfaceHolder holder = getHolder();
                         if (holder != null) {
